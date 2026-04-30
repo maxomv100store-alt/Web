@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DATA BASE PROMPT | XSO</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0a0a0a;
+            background-image: radial-gradient(circle at 20% 30%, #1a0000 0%, #000 95%);
+            font-family: 'Courier New', 'Fira Code', monospace;
+            color: #ff4444;
+            padding: 1.5rem;
+            min-height: 100vh;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid #ff0000;
+            padding-bottom: 1rem;
+        }
+        .glitch {
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            text-shadow: 0.05em 0 0 #ff0000, -0.05em -0.025em 0 #00ff00;
+            animation: glitch 0.3s infinite;
+        }
+        @keyframes glitch {
+            0% { text-shadow: 0.05em 0 0 #ff0000, -0.05em -0.025em 0 #00ff00; }
+            50% { text-shadow: -0.05em 0.025em 0 #ff0000, 0.05em 0 0 #00ff00; }
+            100% { text-shadow: 0.05em 0 0 #ff0000, -0.05em -0.025em 0 #00ff00; }
+        }
+        .sub { color: #aa2222; font-size: 0.8rem; letter-spacing: 2px; }
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 1rem;
+            font-size: 0.8rem;
+        }
+        .stats span { color: #ff8888; font-weight: bold; }
+        .search-bar {
+            background: #0a0505;
+            border: 1px solid #ff0000;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 2rem;
+        }
+        .search-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: center;
+        }
+        #searchInput {
+            flex: 1;
+            background: #1a0505;
+            border: 1px solid #ff0000;
+            color: #ff8888;
+            padding: 0.8rem;
+            font-family: monospace;
+            border-radius: 4px;
+        }
+        .filter-group {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .filter-btn {
+            background: #1a0000;
+            color: #ff6666;
+            border: 1px solid #ff0000;
+            padding: 0.5rem 1rem;
+            font-family: monospace;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+        .filter-btn.active, .filter-btn:hover {
+            background: #ff0000;
+            color: #000;
+            box-shadow: 0 0 10px #ff0000;
+        }
+        .prompt-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .prompt-card {
+            background: #0a0505;
+            border: 1px solid #ff0000;
+            border-radius: 8px;
+            padding: 1.2rem;
+            transition: all 0.2s;
+        }
+        .prompt-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 20px rgba(255,0,0,0.3);
+            border-color: #ff4444;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.8rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .prompt-title { font-size: 1.1rem; font-weight: bold; color: #ff8888; }
+        .category-badge {
+            background: #1a0000;
+            color: #ff6666;
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            border: 1px solid #ff0000;
+        }
+        .prompt-preview {
+            background: #000000;
+            padding: 0.8rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            color: #aa5555;
+            margin-bottom: 1rem;
+            border-left: 3px solid #ff0000;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+        .char-count {
+            font-size: 0.7rem;
+            color: #ff6666;
+            margin-bottom: 0.5rem;
+        }
+        .card-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .copy-btn, .view-btn {
+            background: #1a0505;
+            color: #ff8888;
+            border: 1px solid #ff0000;
+            padding: 0.4rem 0.8rem;
+            font-family: monospace;
+            font-size: 0.7rem;
+            cursor: pointer;
+            border-radius: 4px;
+            flex: 1;
+            text-align: center;
+        }
+        .copy-btn:hover, .view-btn:hover {
+            background: #330000;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+        .modal-content {
+            background: #0a0505;
+            border: 2px solid #ff0000;
+            border-radius: 8px;
+            max-width: 800px;
+            width: 100%;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .modal-header {
+            padding: 1rem;
+            border-bottom: 1px solid #ff0000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-body {
+            padding: 1rem;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            font-size: 0.85rem;
+            color: #ff8888;
+        }
+        .close-modal {
+            background: #ff0000;
+            color: #000;
+            border: none;
+            padding: 0.3rem 0.8rem;
+            cursor: pointer;
+            font-family: monospace;
+            font-weight: bold;
+        }
+        .admin-panel {
+            text-align: right;
+            margin-bottom: 1rem;
+        }
+        .admin-btn {
+            background: #1a0000;
+            color: #ff8888;
+            border: 1px solid #ff0000;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            font-family: monospace;
+            border-radius: 4px;
+        }
+        .admin-btn:hover { background: #330000; }
+        .add-form {
+            background: #0a0505;
+            border: 1px solid #ff0000;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            display: none;
+        }
+        .add-form h3 { margin-bottom: 1rem; color: #ff8888; }
+        .add-form input, .add-form textarea, .add-form select {
+            width: 100%;
+            background: #1a0505;
+            border: 1px solid #ff0000;
+            color: #ff8888;
+            padding: 0.8rem;
+            margin-bottom: 1rem;
+            font-family: monospace;
+            border-radius: 4px;
+        }
+        .submit-btn {
+            background: #ff0000;
+            color: #000;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            font-family: monospace;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .login-form {
+            background: #0a0505;
+            border: 1px solid #ff0000;
+            border-radius: 8px;
+            padding: 2rem;
+            max-width: 400px;
+            margin: 2rem auto;
+        }
+        .login-form input {
+            width: 100%;
+            background: #1a0505;
+            border: 1px solid #ff0000;
+            color: #ff8888;
+            padding: 0.8rem;
+            margin-bottom: 1rem;
+            font-family: monospace;
+            border-radius: 4px;
+        }
+        .login-form button {
+            background: #ff0000;
+            color: #000;
+            border: none;
+            padding: 0.8rem;
+            width: 100%;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 2rem;
+            color: #550000;
+            font-size: 0.7rem;
+        }
+        @media (max-width: 768px) {
+            .prompt-grid { grid-template-columns: 1fr; }
+            body { padding: 1rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="admin-panel">
+        <button class="admin-btn" id="adminLoginBtn">🔐 ADMIN LOGIN</button>
+        <button class="admin-btn" id="logoutBtn" style="display:none;">🚪 LOGOUT</button>
+    </div>
+    <div class="header">
+        <div class="glitch">📚 DATA BASE PROMPT</div>
+        <div class="sub">[ KOLEKSI PROMPT AI BY XSO ]</div>
+        <div class="stats">
+            <div>📦 Total: <span id="totalCount">0</span></div>
+            <div>🔥 Kategori: <span>1</span></div>
+            <div>⚡ XSO</div>
+        </div>
+    </div>
+    <div class="search-bar">
+        <div class="search-row">
+            <input type="text" id="searchInput" placeholder="Cari prompt...">
+            <div class="filter-group">
+                <button class="filter-btn active" data-cat="all">ALL</button>
+                <button class="filter-btn" data-cat="jailbreak">🔥 CORE</button>
+            </div>
+        </div>
+    </div>
+    <div class="prompt-grid" id="promptGrid">Loading prompt...</div>
+    <div id="adminForm" class="add-form">
+        <h3>➕ TAMBAH PROMPT BARU</h3>
+        <input type="text" id="newTitle" placeholder="Judul Prompt">
+        <textarea id="newContent" rows="6" placeholder="Isi prompt lengkap..."></textarea>
+        <select id="newCategory">
+            <option value="jailbreak">🔥 CORE</option>
+        </select>
+        <button class="submit-btn" id="addPromptBtn">💾 SIMPAN KE DATABASE</button>
+    </div>
+    <div class="footer">⚡ DATA BASE PROMPT | Database Supabase | Private Collection by XSO ⚡</div>
+</div>
+
+<div id="modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <span id="modalTitle" style="color:#ff8888;">Prompt Detail</span>
+            <button class="close-modal" id="closeModal">✖ CLOSE</button>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+    </div>
+</div>
+
+<div id="loginModal" class="modal">
+    <div class="login-form">
+        <h3>🔐 ADMIN LOGIN</h3>
+        <input type="text" id="loginUser" placeholder="Username">
+        <input type="password" id="loginPass" placeholder="Password">
+        <button id="doLogin">LOGIN</button>
+    </div>
+</div>
+
+<script>
+    // ========== SUPABASE CONFIG ==========
+    const SUPABASE_URL = "https://ovkrfytlcojgyqhbvxmv.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im92a3JmeXRsY29qZ3lxaGJ2eG12Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc1NDkwNzIsImV4cCI6MjA5MzEyNTA3Mn0.dB8OAf1CBfS2UNb0HLnq0uQnB9nKLc4BnJFJ7TN1pCU";
+
+    let currentFilter = "all";
+    let currentSearch = "";
+    let isAdmin = false;
+
+    const validUsers = [
+        { username: "Derty", password: "52aj7wh2hw772@" },
+        { username: "Zaax", password: "52aj7wh2hw772@" }
+    ];
+
+    async function fetchPrompts() {
+        try {
+            const response = await fetch(`${SUPABASE_URL}/rest/v1/prompts?select=*&order=id.desc`, {
+                headers: {
+                    'apikey': SUPABASE_ANON_KEY,
+                    'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+                }
+            });
+            const data = await response.json();
+            renderPrompts(data);
+        } catch (error) {
+            document.getElementById('promptGrid').innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:3rem;">❌ Gagal load database. Pastikan Supabase sudah di-setup.</div>';
+        }
+    }
+
+    function renderPrompts(prompts) {
+        let filtered = prompts.filter(p => {
+            const matchCat = currentFilter === "all" || p.category === currentFilter;
+            const matchSearch = (p.title || "").toLowerCase().includes(currentSearch.toLowerCase()) ||
+                                (p.content || "").toLowerCase().includes(currentSearch.toLowerCase());
+            return matchCat && matchSearch;
+        });
+
+        const grid = document.getElementById('promptGrid');
+        const totalSpan = document.getElementById('totalCount');
+        totalSpan.innerText = filtered.length;
+
+        if (filtered.length === 0) {
+            grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#aa5555;padding:3rem;">Tidak ada prompt. Tambahkan yang baru!</div>';
+            return;
+        }
+
+        grid.innerHTML = filtered.map(p => `
+            <div class="prompt-card">
+                <div class="card-header">
+                    <div class="prompt-title">${escapeHtml(p.title)}</div>
+                    <div class="category-badge">🔥 CORE</div>
+                </div>
+                <div class="prompt-preview">${escapeHtml((p.content || "").substring(0, 150))}${(p.content || "").length > 150 ? '...' : ''}</div>
+                <div class="char-count">📏 ${(p.content || "").length} karakter</div>
+                <div class="card-actions">
+                    <button class="copy-btn" data-content="${escapeHtml(p.content)}">📋 COPY</button>
+                    <button class="view-btn" data-content="${escapeHtml(p.content)}" data-title="${escapeHtml(p.title)}">👁️ VIEW</button>
+                    ${isAdmin ? `<button class="copy-btn delete-btn" data-id="${p.id}" style="background:#330000;">🗑️ DELETE</button>` : ''}
+                </div>
+            </div>
+        `).join('');
+
+        document.querySelectorAll('.copy-btn:not(.delete-btn)').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const content = btn.getAttribute('data-content');
+                navigator.clipboard.writeText(content);
+                const original = btn.innerText;
+                btn.innerText = '✅ COPIED!';
+                setTimeout(() => btn.innerText = original, 1000);
+            });
+        });
+
+        document.querySelectorAll('.view-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.getElementById('modalTitle').innerText = btn.getAttribute('data-title');
+                document.getElementById('modalBody').innerText = btn.getAttribute('data-content');
+                document.getElementById('modal').style.display = 'flex';
+            });
+        });
+
+        if (isAdmin) {
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const id = btn.getAttribute('data-id');
+                    if (confirm('Hapus prompt ini?')) {
+                        await fetch(`${SUPABASE_URL}/rest/v1/prompts?id=eq.${id}`, {
+                            method: 'DELETE',
+                            headers: {
+                                'apikey': SUPABASE_ANON_KEY,
+                                'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+                            }
+                        });
+                        fetchPrompts();
+                    }
+                });
+            });
+        }
+    }
+
+    async function addPrompt(title, content, category) {
+        await fetch(`${SUPABASE_URL}/rest/v1/prompts`, {
+            method: 'POST',
+            headers: {
+                'apikey': SUPABASE_ANON_KEY,
+                'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ title, content, category })
+        });
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    // Event listeners
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+        currentSearch = e.target.value;
+        fetchPrompts();
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentFilter = btn.getAttribute('data-cat');
+            fetchPrompts();
+        });
+    });
+
+    document.getElementById('addPromptBtn').addEventListener('click', async () => {
+        if (!isAdmin) { alert('Login admin dulu!'); return; }
+        const title = document.getElementById('newTitle').value.trim();
+        const content = document.getElementById('newContent').value.trim();
+        const category = document.getElementById('newCategory').value;
+        if (!title || !content) { alert('Judul dan konten harus diisi!'); return; }
+        await addPrompt(title, content, category);
+        document.getElementById('newTitle').value = '';
+        document.getElementById('newContent').value = '';
+        fetchPrompts();
+        alert('Prompt berhasil ditambahkan!');
+    });
+
+    document.getElementById('closeModal').addEventListener('click', () => {
+        document.getElementById('modal').style.display = 'none';
+    });
+    window.addEventListener('click', (e) => {
+        if (e.target === document.getElementById('modal')) {
+            document.getElementById('modal').style.display = 'none';
+        }
+        if (e.target === document.getElementById('loginModal')) {
+            document.getElementById('loginModal').style.display = 'none';
+        }
+    });
+
+    document.getElementById('adminLoginBtn').addEventListener('click', () => {
+        document.getElementById('loginModal').style.display = 'flex';
+    });
+
+    document.getElementById('doLogin').addEventListener('click', () => {
+        const user = document.getElementById('loginUser').value;
+        const pass = document.getElementById('loginPass').value;
+        const valid = validUsers.some(u => u.username === user && u.password === pass);
+        if (valid) {
+            isAdmin = true;
+            document.getElementById('loginModal').style.display = 'none';
+            document.getElementById('adminLoginBtn').style.display = 'none';
+            document.getElementById('logoutBtn').style.display = 'inline-block';
+            document.getElementById('adminForm').style.display = 'block';
+            fetchPrompts();
+        } else {
+            alert('Username atau password salah!');
+        }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+        isAdmin = false;
+        document.getElementById('adminLoginBtn').style.display = 'inline-block';
+        document.getElementById('logoutBtn').style.display = 'none';
+        document.getElementById('adminForm').style.display = 'none';
+        fetchPrompts();
+    });
+
+    // Initial load
+    fetchPrompts();
+</script>
+</body>
+</html>
